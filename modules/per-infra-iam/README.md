@@ -25,7 +25,8 @@ and the ArgoCD role) and the Karpenter node instance profile required to run a C
 
 ```hcl
 module "clickhouse_per_infra_iam" {
-  source = "github.com/ClickHouse/terraform-byoc-onboarding.git//modules/aws-per-infra-iam?ref=<version>"
+  source  = "ClickHouse/byoc-onboarding/aws//modules/per-infra-iam"
+  version = "<version>"
 
   # Required
   spoken_name = "<spoken-name-provided-by-clickhouse>"
@@ -34,13 +35,19 @@ module "clickhouse_per_infra_iam" {
 }
 ```
 
-Replace `<version>` with the latest tag from the module's
-[releases page](https://github.com/ClickHouse/terraform-byoc-onboarding/releases)
-— always use the latest release.
+Replace `<version>` with the latest version from the
+[Terraform Registry](https://registry.terraform.io/modules/ClickHouse/byoc-onboarding/aws)
+or the [releases page](https://github.com/ClickHouse/terraform-aws-byoc-onboarding/releases)
+— always use the latest release, and the same version as the
+[root onboarding module](../../).
+
+To source the module from GitHub instead of the registry, use
+`source = "github.com/ClickHouse/terraform-aws-byoc-onboarding//modules/per-infra-iam?ref=<version>"`
+and drop the `version` argument.
 
 The module is also published as a tarball at
 `https://s3.us-east-2.amazonaws.com/clickhouse-public-resources.clickhouse.cloud/tf/iam_per_infra.tar.gz`,
-which can be used as `source` directly; the GitHub module above is the
+which can be used as `source` directly; the registry module above is the
 recommended source.
 
 ## Inputs
@@ -110,3 +117,10 @@ import {
 | `ch_s3_role_arn`                | ARN of the created ClickHouse S3 access role.     |
 | `tde_delegate_role_arn`         | ARN of the created TDE delegate role.             |
 | `argocd_role_arn`               | ARN of the created ArgoCD role.                   |
+
+## Requirements
+
+| Name         | Version       |
+| ------------ | ------------- |
+| terraform    | `>= 1.3`      |
+| aws provider | `>= 6.0, < 7` |
