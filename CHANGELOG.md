@@ -1,0 +1,29 @@
+# Changelog
+
+All notable changes to this module are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+- CI checks for `terraform fmt`, `terraform validate` and TFLint, and validation of
+  pull request titles against Conventional Commits.
+
+### Changed
+
+- The module moved from `modules/aws` of
+  [terraform-byoc-onboarding](https://github.com/ClickHouse/terraform-byoc-onboarding)
+  to the root of this repository, and `modules/aws-per-infra-iam` to
+  `modules/per-infra-iam`. Use `source = "ClickHouse/byoc-onboarding/aws"` and
+  `source = "ClickHouse/byoc-onboarding/aws//modules/per-infra-iam"` from the
+  Terraform Registry.
+
+## Earlier versions
+
+Versions up to v2.5.1 were released from
+[terraform-byoc-onboarding](https://github.com/ClickHouse/terraform-byoc-onboarding/releases).
+
+[Unreleased]: https://github.com/ClickHouse/terraform-aws-byoc-onboarding/commits/main
