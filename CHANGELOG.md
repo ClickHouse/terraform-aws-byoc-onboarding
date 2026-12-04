@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-04
+
+First release from this repository. The module code is unchanged from
+v2.5.1 of terraform-byoc-onboarding; only the source address changes.
+
 ### Added
 
 - CI checks for `terraform fmt`, `terraform validate` and TFLint, and validation of
@@ -26,4 +31,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Versions up to v2.5.1 were released from
 [terraform-byoc-onboarding](https://github.com/ClickHouse/terraform-byoc-onboarding/releases).
 
-[Unreleased]: https://github.com/ClickHouse/terraform-aws-byoc-onboarding/commits/main
+[Unreleased]: https://github.com/ClickHouse/terraform-aws-byoc-onboarding/compare/v3.0.0...HEAD
+[3.0.0]: https://github.com/ClickHouse/terraform-aws-byoc-onboarding/releases/tag/v3.0.0
