@@ -1,0 +1,40 @@
+name: Guard generated module
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+    paths:
+      - "*.tf"
+      - "README.md"
+      - "modules/per-infra-iam/**"
+
+permissions:
+  contents: read
+
+jobs:
+  guard:
+    name: Reject manual edits to generated files
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail non-bot changes to generated files
+        if: |
+          !contains(fromJSON('["workflow-authentication-2[bot]", "workflow-authentication[bot]"]'), github.event.pull_request.user.login) &&
+          !contains(github.event.pull_request.labels.*.name, 'generated-override')
+        run: |
+          echo "::error::The *.tf files and READMEs of this module are generated and published automatically by ClickHouse; manual edits will be overwritten by the next sync. If you believe a change is needed, open an issue. Maintainers: apply the 'generated-override' label to bypass in an emergency."
+          exit 1
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Verify GENERATED headers intact
+        run: |
+          shopt -s nullglob
+          status=0
+          for f in *.tf modules/per-infra-iam/*.tf; do
+            if ! head -5 "$f" | grep -q "GENERATED"; then
+              echo "::error file=$f::missing GENERATED header"
+              status=1
+            fi
+          done
+          exit $status
