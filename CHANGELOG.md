@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- CI check that rejects pull requests editing the generated `*.tf` files and
+  READMEs, unless they come from the ClickHouse sync bot or carry the
+  `generated-override` label.
+
 ## [3.0.0] - 2026-12-04
 
 First release from this repository. The module code is unchanged from
