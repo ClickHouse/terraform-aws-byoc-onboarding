@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-12-11
+
 ### Changed
 
 - Move OIDC provider write permissions to the IAM extended policy
@@ -41,5 +43,6 @@ v2.5.1 of terraform-byoc-onboarding; only the source address changes.
 Versions up to v2.5.1 were released from
 [terraform-byoc-onboarding](https://github.com/ClickHouse/terraform-byoc-onboarding/releases).
 
-[Unreleased]: https://github.com/ClickHouse/terraform-aws-byoc-onboarding/compare/v3.0.0...HEAD
+[Unreleased]: https://github.com/ClickHouse/terraform-aws-byoc-onboarding/compare/v3.1.0...HEAD
+[3.1.0]: https://github.com/ClickHouse/terraform-aws-byoc-onboarding/compare/v3.0.0...v3.1.0
 [3.0.0]: https://github.com/ClickHouse/terraform-aws-byoc-onboarding/releases/tag/v3.0.0
