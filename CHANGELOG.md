@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Split generated AWS module into standard files, generate changelog
+- Regenerated the root module (`ClickHouseManagementRole` version `2.1.60-4812f0d`) and `modules/per-infra-iam` (version `2.1.60-f737ecd`) from the ClickHouse onboarding sources.
+
 ## [3.0.0] - 2026-12-04
 
 First release from this repository. The module code is unchanged from

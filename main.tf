@@ -2,64 +2,6 @@
 # This module is generated and published automatically by ClickHouse.
 # Manual edits will be overwritten by the next sync.
 
-
-locals {
-  byoc_account_map = {
-    dev        = 851725629656
-    staging    = 767397831528
-    production = 381492293576
-  }
-  clickhouse_account_map = {
-    dev        = 662591887723
-    staging    = 463754717262
-    production = 426924874929
-  }
-}
-
-variable "byoc_env" {
-  default     = "production"
-  description = "The ClickHouse BYOC environment. External customers must leave this at \"production\" (the default) and must not change it; dev and staging are for internal ClickHouse use only."
-  type        = string
-  validation {
-    error_message = "byoc_env must be one of: dev, staging, or production"
-    condition     = contains(["dev", "staging", "production"], var.byoc_env)
-  }
-}
-
-variable "external_id" {
-  description = "Unique identifier for role assumption"
-  type        = string
-}
-
-variable "include_vpc_write_permissions" {
-  default     = true
-  description = "Whether to include VPC write permissions"
-  type        = bool
-}
-
-variable "include_iam_write_permissions" {
-  default     = true
-  description = "Whether to include IAM write permissions"
-  type        = bool
-}
-
-variable "include_kms_permissions" {
-  description = "Whether to include KMS permissions"
-  type        = bool
-  default     = false
-}
-
-variable "include_tde_permissions" {
-  description = "Whether to let the ClickHouse Management Role provision the BYOC+TDE shared resources in this account: one TDE delegate IAM role and one default KMS key (KEK) per infra. Runtime Encrypt/Decrypt is NOT granted here — only the TDE delegate role can use the key, via the key policy."
-  type        = bool
-  default     = false
-}
-
-variable "permissions_boundary" {
-  description = "ARN of an IAM policy to attach as the permissions boundary of the ClickHouse Management Role. Leave unset for no boundary. A boundary only caps the role — it grants nothing — so it must be a superset of every permission this module attaches, or ClickHouse Cloud will fail to manage your infrastructure."
-  type        = string
-  default     = null
-}
 data "aws_iam_policy_document" "assume_role_policy" {
   statement {
     actions = [
@@ -88,6 +30,7 @@ data "aws_iam_policy_document" "assume_role_policy" {
     }
   }
 }
+
 resource "aws_iam_role" "clickhouse_management_role" {
   assume_role_policy   = data.aws_iam_policy_document.assume_role_policy.json
   description          = "Role to allow ClickHouse Cloud to manage resources in your account"
@@ -95,9 +38,10 @@ resource "aws_iam_role" "clickhouse_management_role" {
   permissions_boundary = var.permissions_boundary
   tags = {
     clickhouse-byoc = "true"
-    version         = "2.1.56-4610cf8"
+    version         = "2.1.60-4812f0d"
   }
 }
+
 data "aws_iam_policy_document" "base_policy" {
   statement {
     actions = [
@@ -119,11 +63,13 @@ data "aws_iam_policy_document" "base_policy" {
     ]
   }
 }
+
 resource "aws_iam_role_policy" "clickhouse_management_role_policy_base_policy" {
   name   = "BasePolicy"
   policy = data.aws_iam_policy_document.base_policy.json
   role   = aws_iam_role.clickhouse_management_role.name
 }
+
 data "aws_iam_policy_document" "iam_base_managed_policy" {
   statement {
     actions = [
@@ -253,42 +199,6 @@ data "aws_iam_policy_document" "iam_base_managed_policy" {
   }
   statement {
     actions = [
-      "iam:TagOpenIDConnectProvider",
-      "iam:UntagOpenIDConnectProvider",
-      "iam:UpdateOpenIDConnectProviderThumbprint",
-      "iam:DeleteOpenIDConnectProvider"
-    ]
-    effect = "Allow"
-    resources = [
-      "arn:aws:iam::*:oidc-provider/*"
-    ]
-    condition {
-      test = "StringEquals"
-      values = [
-        "true"
-      ]
-      variable = "aws:ResourceTag/clickhouse-byoc"
-    }
-  }
-  statement {
-    actions = [
-      "iam:CreateOpenIDConnectProvider",
-      "iam:TagOpenIDConnectProvider"
-    ]
-    effect = "Allow"
-    resources = [
-      "arn:aws:iam::*:oidc-provider/*"
-    ]
-    condition {
-      test = "StringEquals"
-      values = [
-        "true"
-      ]
-      variable = "aws:RequestTag/clickhouse-byoc"
-    }
-  }
-  statement {
-    actions = [
       "iam:ListInstanceProfilesForRole"
     ]
     effect = "Allow"
@@ -314,15 +224,18 @@ data "aws_iam_policy_document" "iam_base_managed_policy" {
     ]
   }
 }
+
 resource "aws_iam_policy" "clickhouse_management_role_policy_iam_base_managed_policy" {
   description = "Base IAM policy for ClickHouse Management Role"
   name        = "ClickHouse-IAM-Base-Policy"
   policy      = data.aws_iam_policy_document.iam_base_managed_policy.json
 }
+
 resource "aws_iam_role_policy_attachment" "clickhouse_management_role_policy_iam_base_managed_policy_attachment" {
   policy_arn = aws_iam_policy.clickhouse_management_role_policy_iam_base_managed_policy.arn
   role       = aws_iam_role.clickhouse_management_role.name
 }
+
 data "aws_iam_policy_document" "iam_extended_managed_policy" {
   statement {
     actions = [
@@ -447,18 +360,57 @@ data "aws_iam_policy_document" "iam_extended_managed_policy" {
       variable = "aws:ResourceTag/clickhouse-byoc"
     }
   }
+  statement {
+    actions = [
+      "iam:CreateOpenIDConnectProvider",
+      "iam:TagOpenIDConnectProvider"
+    ]
+    effect = "Allow"
+    resources = [
+      "arn:aws:iam::*:oidc-provider/*"
+    ]
+    condition {
+      test = "StringEquals"
+      values = [
+        "true"
+      ]
+      variable = "aws:RequestTag/clickhouse-byoc"
+    }
+  }
+  statement {
+    actions = [
+      "iam:TagOpenIDConnectProvider",
+      "iam:UntagOpenIDConnectProvider",
+      "iam:UpdateOpenIDConnectProviderThumbprint",
+      "iam:DeleteOpenIDConnectProvider"
+    ]
+    effect = "Allow"
+    resources = [
+      "arn:aws:iam::*:oidc-provider/*"
+    ]
+    condition {
+      test = "StringEquals"
+      values = [
+        "true"
+      ]
+      variable = "aws:ResourceTag/clickhouse-byoc"
+    }
+  }
 }
+
 resource "aws_iam_policy" "clickhouse_management_role_policy_iam_extended_managed_policy" {
   description = "Extended IAM policy for ClickHouse Management Role"
   name        = "ClickHouse-IAM-Extended-Policy"
   policy      = data.aws_iam_policy_document.iam_extended_managed_policy.json
   count       = var.include_iam_write_permissions ? 1 : 0
 }
+
 resource "aws_iam_role_policy_attachment" "clickhouse_management_role_policy_iam_extended_managed_policy_attachment" {
   policy_arn = aws_iam_policy.clickhouse_management_role_policy_iam_extended_managed_policy.0.arn
   role       = aws_iam_role.clickhouse_management_role.name
   count      = var.include_iam_write_permissions ? 1 : 0
 }
+
 data "aws_iam_policy_document" "s3_managed_policy" {
   statement {
     actions = [
@@ -495,15 +447,18 @@ data "aws_iam_policy_document" "s3_managed_policy" {
     ]
   }
 }
+
 resource "aws_iam_policy" "clickhouse_management_role_policy_s3_managed_policy" {
   description = "S3 policy for ClickHouse Management Role"
   name        = "ClickHouse-S3-Policy"
   policy      = data.aws_iam_policy_document.s3_managed_policy.json
 }
+
 resource "aws_iam_role_policy_attachment" "clickhouse_management_role_policy_s3_managed_policy_attachment" {
   policy_arn = aws_iam_policy.clickhouse_management_role_policy_s3_managed_policy.arn
   role       = aws_iam_role.clickhouse_management_role.name
 }
+
 data "aws_iam_policy_document" "eks_managed_policy" {
   statement {
     actions = [
@@ -553,15 +508,18 @@ data "aws_iam_policy_document" "eks_managed_policy" {
     ]
   }
 }
+
 resource "aws_iam_policy" "clickhouse_management_role_policy_eks_managed_policy" {
   description = "EKS policy for ClickHouse Management Role"
   name        = "ClickHouse-EKS-Policy"
   policy      = data.aws_iam_policy_document.eks_managed_policy.json
 }
+
 resource "aws_iam_role_policy_attachment" "clickhouse_management_role_policy_eks_managed_policy_attachment" {
   policy_arn = aws_iam_policy.clickhouse_management_role_policy_eks_managed_policy.arn
   role       = aws_iam_role.clickhouse_management_role.name
 }
+
 data "aws_iam_policy_document" "kms_policy" {
   statement {
     actions = [
@@ -574,17 +532,20 @@ data "aws_iam_policy_document" "kms_policy" {
     ]
   }
 }
+
 resource "aws_iam_policy" "clickhouse_management_role_policy_kms_policy" {
   description = "Enable ClickHouseManagementRole to configure EKS secret envelop encryption with clickhouse managed KMS keys"
   name        = "ClickHouse-KMS-Policy"
   policy      = data.aws_iam_policy_document.kms_policy.json
   count       = var.include_kms_permissions ? 1 : 0
 }
+
 resource "aws_iam_role_policy_attachment" "clickhouse_management_role_policy_kms_policy_attachment" {
   policy_arn = aws_iam_policy.clickhouse_management_role_policy_kms_policy.0.arn
   role       = aws_iam_role.clickhouse_management_role.name
   count      = var.include_kms_permissions ? 1 : 0
 }
+
 data "aws_iam_policy_document" "kms_tde_policy" {
   statement {
     actions = [
@@ -641,17 +602,20 @@ data "aws_iam_policy_document" "kms_tde_policy" {
     }
   }
 }
+
 resource "aws_iam_policy" "clickhouse_management_role_policy_kms_tde_policy" {
   description = "Enable ClickHouseManagementRole to provision the BYOC+TDE shared default KMS key (KEK) in this account"
   name        = "ClickHouse-KMSTDE-Policy"
   policy      = data.aws_iam_policy_document.kms_tde_policy.json
   count       = var.include_tde_permissions ? 1 : 0
 }
+
 resource "aws_iam_role_policy_attachment" "clickhouse_management_role_policy_kms_tde_policy_attachment" {
   policy_arn = aws_iam_policy.clickhouse_management_role_policy_kms_tde_policy.0.arn
   role       = aws_iam_role.clickhouse_management_role.name
   count      = var.include_tde_permissions ? 1 : 0
 }
+
 data "aws_iam_policy_document" "ec2_managed_policy" {
   statement {
     actions = [
@@ -868,15 +832,18 @@ data "aws_iam_policy_document" "ec2_managed_policy" {
     }
   }
 }
+
 resource "aws_iam_policy" "clickhouse_management_role_policy_ec2_managed_policy" {
   description = "EC2 policy for ClickHouse Management Role"
   name        = "ClickHouse-EC2-Policy"
   policy      = data.aws_iam_policy_document.ec2_managed_policy.json
 }
+
 resource "aws_iam_role_policy_attachment" "clickhouse_management_role_policy_ec2_managed_policy_attachment" {
   policy_arn = aws_iam_policy.clickhouse_management_role_policy_ec2_managed_policy.arn
   role       = aws_iam_role.clickhouse_management_role.name
 }
+
 data "aws_iam_policy_document" "vpc_write_managed_policy" {
   statement {
     actions = [
@@ -1186,17 +1153,20 @@ data "aws_iam_policy_document" "vpc_write_managed_policy" {
     }
   }
 }
+
 resource "aws_iam_policy" "clickhouse_management_role_policy_vpc_write_managed_policy" {
   description = "VPC Write policy for ClickHouse Management Role"
   name        = "ClickHouse-VPCWrite-Policy"
   policy      = data.aws_iam_policy_document.vpc_write_managed_policy.json
   count       = var.include_vpc_write_permissions ? 1 : 0
 }
+
 resource "aws_iam_role_policy_attachment" "clickhouse_management_role_policy_vpc_write_managed_policy_attachment" {
   policy_arn = aws_iam_policy.clickhouse_management_role_policy_vpc_write_managed_policy.0.arn
   role       = aws_iam_role.clickhouse_management_role.name
   count      = var.include_vpc_write_permissions ? 1 : 0
 }
+
 data "aws_iam_policy_document" "vpc_privatelink_managed_policy" {
   statement {
     actions = [
@@ -1234,15 +1204,18 @@ data "aws_iam_policy_document" "vpc_privatelink_managed_policy" {
     }
   }
 }
+
 resource "aws_iam_policy" "clickhouse_management_role_policy_vpc_privatelink_managed_policy" {
   description = "VPC PrivateLink (Endpoint Service) policy for ClickHouse Management Role"
   name        = "ClickHouse-VPCPrivateLink-Policy"
   policy      = data.aws_iam_policy_document.vpc_privatelink_managed_policy.json
 }
+
 resource "aws_iam_role_policy_attachment" "clickhouse_management_role_policy_vpc_privatelink_managed_policy_attachment" {
   policy_arn = aws_iam_policy.clickhouse_management_role_policy_vpc_privatelink_managed_policy.arn
   role       = aws_iam_role.clickhouse_management_role.name
 }
+
 data "aws_iam_policy_document" "vpc_lattice_managed_policy" {
   statement {
     actions = [
@@ -1354,15 +1327,18 @@ data "aws_iam_policy_document" "vpc_lattice_managed_policy" {
     }
   }
 }
+
 resource "aws_iam_policy" "clickhouse_management_role_policy_vpc_lattice_managed_policy" {
   description = "VPC Lattice + RAM policy for ClickHouse Management Role"
   name        = "ClickHouse-VPCLattice-Policy"
   policy      = data.aws_iam_policy_document.vpc_lattice_managed_policy.json
 }
+
 resource "aws_iam_role_policy_attachment" "clickhouse_management_role_policy_vpc_lattice_managed_policy_attachment" {
   policy_arn = aws_iam_policy.clickhouse_management_role_policy_vpc_lattice_managed_policy.arn
   role       = aws_iam_role.clickhouse_management_role.name
 }
+
 data "aws_iam_policy_document" "cloudwatch_managed_policy" {
   statement {
     actions = [
@@ -1403,16 +1379,14 @@ data "aws_iam_policy_document" "cloudwatch_managed_policy" {
     ]
   }
 }
+
 resource "aws_iam_policy" "clickhouse_management_role_policy_cloudwatch_managed_policy" {
   description = "CloudWatch policy for ClickHouse Management Role"
   name        = "ClickHouse-CloudWatch-Policy"
   policy      = data.aws_iam_policy_document.cloudwatch_managed_policy.json
 }
+
 resource "aws_iam_role_policy_attachment" "clickhouse_management_role_policy_cloudwatch_managed_policy_attachment" {
   policy_arn = aws_iam_policy.clickhouse_management_role_policy_cloudwatch_managed_policy.arn
   role       = aws_iam_role.clickhouse_management_role.name
-}
-
-output "clickhouse_management_role_arn" {
-  value = aws_iam_role.clickhouse_management_role.arn
 }

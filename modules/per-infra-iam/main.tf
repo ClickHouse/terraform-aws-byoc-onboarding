@@ -2,70 +2,14 @@
 # This module is generated and published automatically by ClickHouse.
 # Manual edits will be overwritten by the next sync.
 
-
-locals {
-  vpc_owner_account_id = coalesce(one(data.aws_vpc.vpc[*].owner_id), data.aws_caller_identity.caller.account_id)
-  byoc_account_map = {
-    dev        = 851725629656
-    staging    = 767397831528
-    production = 381492293576
-  }
-  dev_mgmt_base_name  = contains(["us-west-2"], var.region) ? "development-non-prod" : "dev-${var.region}"
-  prod_mgmt_base_name = contains(["af-south-1", "ap-northeast-1", "ap-south-1", "ap-southeast-1", "ap-southeast-2", "ca-central-1", "eu-central-1", "eu-north-1", "eu-west-1", "eu-west-2", "us-east-1", "us-east-2", "us-west-2"], var.region) ? "prod-production-${var.region}" : "prod-${var.region}"
-  data_plane_management_role_map = {
-    dev        = "arn:aws:iam::662591887723:role/${local.dev_mgmt_base_name}-mgmt-DataPlaneMgmtRole"
-    staging    = "arn:aws:iam::463754717262:role/non-prod-staging-${var.region}-mgmt-DataPlaneMgmtRole"
-    production = "arn:aws:iam::426924874929:role/${local.prod_mgmt_base_name}-mgmt-DataPlaneMgmtRole"
-  }
-  argocd_byoc_role_map = {
-    dev        = "arn:aws:iam::662591887723:role/${local.dev_mgmt_base_name}-mgmt-ArgoCDByocRole"
-    staging    = "arn:aws:iam::463754717262:role/non-prod-staging-${var.region}-mgmt-ArgoCDByocRole"
-    production = "arn:aws:iam::426924874929:role/${local.prod_mgmt_base_name}-mgmt-ArgoCDByocRole"
-  }
-}
-
-variable "byoc_env" {
-  default     = "production"
-  description = "The ClickHouse BYOC environment. External customers must leave this at \"production\" (the default) and must not change it; dev and staging are for internal ClickHouse use only."
-  type        = string
-  validation {
-    error_message = "byoc_env must be one of: dev, staging, or production"
-    condition     = contains(["dev", "staging", "production"], var.byoc_env)
-  }
-}
-
-variable "spoken_name" {
-  description = "The spoken name of the byoc infra"
-  type        = string
-}
-
-variable "region" {
-  description = "The AWS region to deploy the BYOC infra"
-  type        = string
-}
-
-variable "external_id" {
-  description = "Unique identifier used to enhance security and prevent unauthorised role assumptions"
-  type        = string
-}
-
-variable "permissions_boundary" {
-  description = "ARN of an IAM policy to attach as the permissions boundary of every role this module creates. Leave unset for no boundary. A boundary only caps a role — it grants nothing — so it must be a superset of every permission this module attaches, or the data plane will fail at runtime with AccessDenied."
-  type        = string
-  default     = null
-}
-
-variable "vpc_id" {
-  description = "ID of the VPC the BYOC infra is deployed into. Set it when the VPC is owned by another account and shared into this one through AWS RAM, so Karpenter is allowed to launch nodes into its subnets. Leave unset when this account owns the VPC."
-  type        = string
-  default     = null
-}
 data "aws_caller_identity" "caller" {
 }
+
 data "aws_vpc" "vpc" {
   id    = var.vpc_id
   count = (var.vpc_id != null) ? 1 : 0
 }
+
 data "aws_iam_policy_document" "eks_pod_identity_assume_policy" {
   statement {
     actions = [
@@ -96,6 +40,7 @@ data "aws_iam_policy_document" "eks_pod_identity_assume_policy" {
     }
   }
 }
+
 data "aws_iam_policy_document" "assume_role_policy_k8s_control_plane" {
   statement {
     actions = [
@@ -110,27 +55,32 @@ data "aws_iam_policy_document" "assume_role_policy_k8s_control_plane" {
     }
   }
 }
+
 resource "aws_iam_role" "role_k8s_control_plane" {
   assume_role_policy   = data.aws_iam_policy_document.assume_role_policy_k8s_control_plane.json
   name                 = "${var.spoken_name}-${var.region}-k8s-control-plane"
   permissions_boundary = var.permissions_boundary
   tags = {
     clickhouse-byoc = "true"
-    version         = "2.1.56-730beb1"
+    version         = "2.1.60-f737ecd"
   }
 }
+
 resource "aws_iam_role_policy_attachment" "managed_policy_k8s_control_plane_amazon_eks_cluster_policy" {
   policy_arn = "arn:aws:iam::aws:policy/AmazonEKSClusterPolicy"
   role       = aws_iam_role.role_k8s_control_plane.name
 }
+
 resource "aws_iam_role_policy_attachment" "managed_policy_k8s_control_plane_amazon_eks_service_policy" {
   policy_arn = "arn:aws:iam::aws:policy/AmazonEKSServicePolicy"
   role       = aws_iam_role.role_k8s_control_plane.name
 }
+
 resource "aws_iam_role_policy_attachment" "managed_policy_k8s_control_plane_amazon_eksvpc_resource_controller" {
   policy_arn = "arn:aws:iam::aws:policy/AmazonEKSVPCResourceController"
   role       = aws_iam_role.role_k8s_control_plane.name
 }
+
 data "aws_iam_policy_document" "eks_encryption_policy" {
   statement {
     actions = [
@@ -148,11 +98,13 @@ data "aws_iam_policy_document" "eks_encryption_policy" {
     ]
   }
 }
+
 resource "aws_iam_role_policy" "role_policy_k8s_control_plane_eks_encryption" {
   name   = "EKSEncryption"
   policy = data.aws_iam_policy_document.eks_encryption_policy.json
   role   = aws_iam_role.role_k8s_control_plane.name
 }
+
 data "aws_iam_policy_document" "assume_role_policy_k8s_worker" {
   statement {
     actions = [
@@ -167,27 +119,32 @@ data "aws_iam_policy_document" "assume_role_policy_k8s_worker" {
     }
   }
 }
+
 resource "aws_iam_role" "role_k8s_worker" {
   assume_role_policy   = data.aws_iam_policy_document.assume_role_policy_k8s_worker.json
   name                 = "${var.spoken_name}-${var.region}-k8s-worker"
   permissions_boundary = var.permissions_boundary
   tags = {
     clickhouse-byoc = "true"
-    version         = "2.1.56-730beb1"
+    version         = "2.1.60-f737ecd"
   }
 }
+
 resource "aws_iam_role_policy_attachment" "managed_policy_k8s_worker_amazon_eks_worker_node_policy" {
   policy_arn = "arn:aws:iam::aws:policy/AmazonEKSWorkerNodePolicy"
   role       = aws_iam_role.role_k8s_worker.name
 }
+
 resource "aws_iam_role_policy_attachment" "managed_policy_k8s_worker_amazon_eks_cni_policy" {
   policy_arn = "arn:aws:iam::aws:policy/AmazonEKS_CNI_Policy"
   role       = aws_iam_role.role_k8s_worker.name
 }
+
 resource "aws_iam_role_policy_attachment" "managed_policy_k8s_worker_amazon_ec_2_container_registry_read_only" {
   policy_arn = "arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly"
   role       = aws_iam_role.role_k8s_worker.name
 }
+
 data "aws_iam_policy_document" "k8s_worker_ecr_puller_policy" {
   statement {
     actions = [
@@ -199,20 +156,23 @@ data "aws_iam_policy_document" "k8s_worker_ecr_puller_policy" {
     ]
   }
 }
+
 resource "aws_iam_role_policy" "role_policy_k8s_worker_ecr_puller" {
   name   = "K8SWorkerECRPuller"
   policy = data.aws_iam_policy_document.k8s_worker_ecr_puller_policy.json
   role   = aws_iam_role.role_k8s_worker.name
 }
+
 resource "aws_iam_role" "role_load_balancer_controller" {
   assume_role_policy   = data.aws_iam_policy_document.eks_pod_identity_assume_policy.json
   name                 = "${var.spoken_name}-${var.region}-load-balancer-controller"
   permissions_boundary = var.permissions_boundary
   tags = {
     clickhouse-byoc = "true"
-    version         = "2.1.56-730beb1"
+    version         = "2.1.60-f737ecd"
   }
 }
+
 data "aws_iam_policy_document" "inline_policy_load_balancer_controller_lb_controller_iam_policy" {
   statement {
     actions = [
@@ -246,6 +206,7 @@ data "aws_iam_policy_document" "inline_policy_load_balancer_controller_lb_contro
       "ec2:GetCoipPoolUsage",
       "ec2:DescribeCoipPools",
       "ec2:GetSecurityGroupsForVpc",
+      "ec2:ValidateSecurityGroupQuotasForInterface",
       "ec2:DescribeIpamPools",
       "ec2:DescribeRouteTables",
       "elasticloadbalancing:DescribeLoadBalancers",
@@ -521,25 +482,29 @@ data "aws_iam_policy_document" "inline_policy_load_balancer_controller_lb_contro
     ]
   }
 }
+
 resource "aws_iam_role_policy" "role_policy_load_balancer_controller_lb_controller_iam_policy" {
   name   = "LBControllerIAMPolicy"
   policy = data.aws_iam_policy_document.inline_policy_load_balancer_controller_lb_controller_iam_policy.json
   role   = aws_iam_role.role_load_balancer_controller.name
 }
+
 resource "aws_iam_role" "role_ebs_csi_driver" {
   assume_role_policy   = data.aws_iam_policy_document.eks_pod_identity_assume_policy.json
   name                 = "${var.spoken_name}-${var.region}-ebs-csi-driver"
   permissions_boundary = var.permissions_boundary
   tags = {
     clickhouse-byoc = "true"
-    version         = "2.1.56-730beb1"
+    version         = "2.1.60-f737ecd"
   }
 }
+
 data "aws_iam_policy_document" "inline_policy_ebs_csi_driver_ebscsi_driver_policy" {
   statement {
     actions = [
       "ec2:DescribeAvailabilityZones",
       "ec2:DescribeInstances",
+      "ec2:DescribeInstanceTypes",
       "ec2:DescribeSnapshots",
       "ec2:DescribeTags",
       "ec2:DescribeVolumes",
@@ -787,20 +752,23 @@ data "aws_iam_policy_document" "inline_policy_ebs_csi_driver_ebscsi_driver_polic
     }
   }
 }
+
 resource "aws_iam_role_policy" "role_policy_ebs_csi_driver_ebscsi_driver_policy" {
   name   = "EBSCSIDriverPolicy"
   policy = data.aws_iam_policy_document.inline_policy_ebs_csi_driver_ebscsi_driver_policy.json
   role   = aws_iam_role.role_ebs_csi_driver.name
 }
+
 resource "aws_iam_role" "role_cluster_autoscaler" {
   assume_role_policy   = data.aws_iam_policy_document.eks_pod_identity_assume_policy.json
   name                 = "${var.spoken_name}-${var.region}-cluster-autoscaler"
   permissions_boundary = var.permissions_boundary
   tags = {
     clickhouse-byoc = "true"
-    version         = "2.1.56-730beb1"
+    version         = "2.1.60-f737ecd"
   }
 }
+
 data "aws_iam_policy_document" "inline_policy_cluster_autoscaler_eks_autoscaler_policy" {
   statement {
     actions = [
@@ -820,11 +788,13 @@ data "aws_iam_policy_document" "inline_policy_cluster_autoscaler_eks_autoscaler_
     ]
   }
 }
+
 resource "aws_iam_role_policy" "role_policy_cluster_autoscaler_eks_autoscaler_policy" {
   name   = "EKSAutoscalerPolicy"
   policy = data.aws_iam_policy_document.inline_policy_cluster_autoscaler_eks_autoscaler_policy.json
   role   = aws_iam_role.role_cluster_autoscaler.name
 }
+
 resource "aws_iam_role" "role_karpenter_controller" {
   assume_role_policy   = data.aws_iam_policy_document.eks_pod_identity_assume_policy.json
   name                 = "${var.spoken_name}-${var.region}-karpenter-controller"
@@ -832,7 +802,7 @@ resource "aws_iam_role" "role_karpenter_controller" {
   permissions_boundary = var.permissions_boundary
   tags = {
     clickhouse-byoc = "true"
-    version         = "2.1.56-730beb1"
+    version         = "2.1.60-f737ecd"
   }
   lifecycle {
     ignore_changes = [
@@ -840,6 +810,7 @@ resource "aws_iam_role" "role_karpenter_controller" {
     ]
   }
 }
+
 data "aws_iam_policy_document" "inline_policy_karpenter_controller_karpenter_controller_policy" {
   statement {
     actions = [
@@ -1244,11 +1215,13 @@ data "aws_iam_policy_document" "inline_policy_karpenter_controller_karpenter_con
     }
   }
 }
+
 resource "aws_iam_role_policy" "role_policy_karpenter_controller_karpenter_controller_policy" {
   name   = "KarpenterControllerPolicy"
   policy = data.aws_iam_policy_document.inline_policy_karpenter_controller_karpenter_controller_policy.json
   role   = aws_iam_role.role_karpenter_controller.name
 }
+
 data "aws_iam_policy_document" "assume_role_policy_karpenter_node" {
   statement {
     actions = [
@@ -1263,39 +1236,46 @@ data "aws_iam_policy_document" "assume_role_policy_karpenter_node" {
     }
   }
 }
+
 resource "aws_iam_role" "role_karpenter_node" {
   assume_role_policy   = data.aws_iam_policy_document.assume_role_policy_karpenter_node.json
   name                 = "${var.spoken_name}-${var.region}-karpenter-node"
   permissions_boundary = var.permissions_boundary
   tags = {
     clickhouse-byoc = "true"
-    version         = "2.1.56-730beb1"
+    version         = "2.1.60-f737ecd"
   }
 }
+
 resource "aws_iam_instance_profile" "instance_profile_karpenter_node" {
   name = "${var.spoken_name}-${var.region}-karpenter-node"
   role = aws_iam_role.role_karpenter_node.name
   tags = {
     clickhouse-byoc = "true"
-    version         = "2.1.56-730beb1"
+    version         = "2.1.60-f737ecd"
   }
 }
+
 resource "aws_iam_role_policy_attachment" "managed_policy_karpenter_node_amazon_eks_worker_node_policy" {
   policy_arn = "arn:aws:iam::aws:policy/AmazonEKSWorkerNodePolicy"
   role       = aws_iam_role.role_karpenter_node.name
 }
+
 resource "aws_iam_role_policy_attachment" "managed_policy_karpenter_node_amazon_eks_cni_policy" {
   policy_arn = "arn:aws:iam::aws:policy/AmazonEKS_CNI_Policy"
   role       = aws_iam_role.role_karpenter_node.name
 }
+
 resource "aws_iam_role_policy_attachment" "managed_policy_karpenter_node_amazon_ec_2_container_registry_read_only" {
   policy_arn = "arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly"
   role       = aws_iam_role.role_karpenter_node.name
 }
+
 resource "aws_iam_role_policy_attachment" "managed_policy_karpenter_node_amazon_ssm_managed_instance_core" {
   policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
   role       = aws_iam_role.role_karpenter_node.name
 }
+
 data "aws_iam_policy_document" "karpenter_node_ecr_puller_policy" {
   statement {
     actions = [
@@ -1307,20 +1287,23 @@ data "aws_iam_policy_document" "karpenter_node_ecr_puller_policy" {
     ]
   }
 }
+
 resource "aws_iam_role_policy" "role_policy_karpenter_node_ecr_puller" {
   name   = "KarpenterNodeECRPuller"
   policy = data.aws_iam_policy_document.karpenter_node_ecr_puller_policy.json
   role   = aws_iam_role.role_karpenter_node.name
 }
+
 resource "aws_iam_role" "role_state_exporter" {
   assume_role_policy   = data.aws_iam_policy_document.eks_pod_identity_assume_policy.json
   name                 = "${var.spoken_name}-${var.region}-state-exporter"
   permissions_boundary = var.permissions_boundary
   tags = {
     clickhouse-byoc = "true"
-    version         = "2.1.56-730beb1"
+    version         = "2.1.60-f737ecd"
   }
 }
+
 data "aws_iam_policy_document" "inline_policy_state_exporter_state_exporter_policy" {
   statement {
     actions = [
@@ -1333,20 +1316,23 @@ data "aws_iam_policy_document" "inline_policy_state_exporter_state_exporter_poli
     ]
   }
 }
+
 resource "aws_iam_role_policy" "role_policy_state_exporter_state_exporter_policy" {
   name   = "StateExporterPolicy"
   policy = data.aws_iam_policy_document.inline_policy_state_exporter_state_exporter_policy.json
   role   = aws_iam_role.role_state_exporter.name
 }
+
 resource "aws_iam_role" "role_thanos" {
   assume_role_policy   = data.aws_iam_policy_document.eks_pod_identity_assume_policy.json
   name                 = "${var.spoken_name}-${var.region}-thanos"
   permissions_boundary = var.permissions_boundary
   tags = {
     clickhouse-byoc = "true"
-    version         = "2.1.56-730beb1"
+    version         = "2.1.60-f737ecd"
   }
 }
+
 data "aws_iam_policy_document" "inline_policy_thanos_thanos_policy" {
   statement {
     actions = [
@@ -1363,20 +1349,23 @@ data "aws_iam_policy_document" "inline_policy_thanos_thanos_policy" {
     ]
   }
 }
+
 resource "aws_iam_role_policy" "role_policy_thanos_thanos_policy" {
   name   = "ThanosPolicy"
   policy = data.aws_iam_policy_document.inline_policy_thanos_thanos_policy.json
   role   = aws_iam_role.role_thanos.name
 }
+
 resource "aws_iam_role" "role_clickhouse_scraper" {
   assume_role_policy   = data.aws_iam_policy_document.eks_pod_identity_assume_policy.json
   name                 = "${var.spoken_name}-${var.region}-clickhouse-scraper"
   permissions_boundary = var.permissions_boundary
   tags = {
     clickhouse-byoc = "true"
-    version         = "2.1.56-730beb1"
+    version         = "2.1.60-f737ecd"
   }
 }
+
 data "aws_iam_policy_document" "inline_policy_clickhouse_scraper_scraper_billing_bucket_assume_role_policy" {
   statement {
     actions = [
@@ -1389,11 +1378,13 @@ data "aws_iam_policy_document" "inline_policy_clickhouse_scraper_scraper_billing
     ]
   }
 }
+
 resource "aws_iam_role_policy" "role_policy_clickhouse_scraper_scraper_billing_bucket_assume_role_policy" {
   name   = "ScraperBillingBucketAssumeRolePolicy"
   policy = data.aws_iam_policy_document.inline_policy_clickhouse_scraper_scraper_billing_bucket_assume_role_policy.json
   role   = aws_iam_role.role_clickhouse_scraper.name
 }
+
 resource "aws_iam_role" "role_kube_metric_forwarder_asc" {
   assume_role_policy   = data.aws_iam_policy_document.eks_pod_identity_assume_policy.json
   name                 = "${var.spoken_name}-${var.region}-kube-metric-forwarder-asc"
@@ -1401,7 +1392,7 @@ resource "aws_iam_role" "role_kube_metric_forwarder_asc" {
   permissions_boundary = var.permissions_boundary
   tags = {
     clickhouse-byoc = "true"
-    version         = "2.1.56-730beb1"
+    version         = "2.1.60-f737ecd"
   }
   lifecycle {
     ignore_changes = [
@@ -1409,6 +1400,7 @@ resource "aws_iam_role" "role_kube_metric_forwarder_asc" {
     ]
   }
 }
+
 data "aws_iam_policy_document" "inline_policy_kube_metric_forwarder_asc_kube_metric_forwarder_autoscale_bucket_assume_role_policy" {
   statement {
     actions = [
@@ -1421,20 +1413,23 @@ data "aws_iam_policy_document" "inline_policy_kube_metric_forwarder_asc_kube_met
     ]
   }
 }
+
 resource "aws_iam_role_policy" "role_policy_kube_metric_forwarder_asc_kube_metric_forwarder_autoscale_bucket_assume_role_policy" {
   name   = "KubeMetricForwarderAutoscaleBucketAssumeRolePolicy"
   policy = data.aws_iam_policy_document.inline_policy_kube_metric_forwarder_asc_kube_metric_forwarder_autoscale_bucket_assume_role_policy.json
   role   = aws_iam_role.role_kube_metric_forwarder_asc.name
 }
+
 resource "aws_iam_role" "role_clickhouse_s3_access" {
   assume_role_policy   = data.aws_iam_policy_document.eks_pod_identity_assume_policy.json
   name                 = "${var.spoken_name}-${var.region}-CH-S3-Role"
   permissions_boundary = var.permissions_boundary
   tags = {
     clickhouse-byoc = "true"
-    version         = "2.1.56-730beb1"
+    version         = "2.1.60-f737ecd"
   }
 }
+
 data "aws_iam_policy_document" "billing_bucket_assume_role_policy" {
   statement {
     actions = [
@@ -1474,11 +1469,13 @@ data "aws_iam_policy_document" "billing_bucket_assume_role_policy" {
     }
   }
 }
+
 resource "aws_iam_role_policy" "role_policy_clickhouse_s3_access_billing_bucket_assume_role" {
   name   = "BillingBucketAssumeRolePolicy"
   policy = data.aws_iam_policy_document.billing_bucket_assume_role_policy.json
   role   = aws_iam_role.role_clickhouse_s3_access.name
 }
+
 data "aws_iam_policy_document" "ch_s3_tde_delegate_assume_policy" {
   statement {
     actions = [
@@ -1492,11 +1489,13 @@ data "aws_iam_policy_document" "ch_s3_tde_delegate_assume_policy" {
     sid = "ByocTDEAssumeDelegate"
   }
 }
+
 resource "aws_iam_role_policy" "role_policy_clickhouse_s3_access_tde_delegate_assume" {
   name   = "ByocTDEDelegateAssumePolicy"
   policy = data.aws_iam_policy_document.ch_s3_tde_delegate_assume_policy.json
   role   = aws_iam_role.role_clickhouse_s3_access.name
 }
+
 data "aws_iam_policy_document" "s3_full_access_policy" {
   statement {
     actions = [
@@ -1528,11 +1527,13 @@ data "aws_iam_policy_document" "s3_full_access_policy" {
     }
   }
 }
+
 resource "aws_iam_role_policy" "role_policy_clickhouse_s3_access_s3_full_access" {
   name   = "S3FullAccessPolicy"
   policy = data.aws_iam_policy_document.s3_full_access_policy.json
   role   = aws_iam_role.role_clickhouse_s3_access.name
 }
+
 data "aws_iam_policy_document" "data_plane_management_assume_role_policy" {
   statement {
     actions = [
@@ -1555,15 +1556,17 @@ data "aws_iam_policy_document" "data_plane_management_assume_role_policy" {
     }
   }
 }
+
 resource "aws_iam_role" "role_data_plane_management" {
   assume_role_policy   = data.aws_iam_policy_document.data_plane_management_assume_role_policy.json
   name                 = "${var.spoken_name}-${var.region}-data-plane-mgmt"
   permissions_boundary = var.permissions_boundary
   tags = {
     clickhouse-byoc = "true"
-    version         = "2.1.56-730beb1"
+    version         = "2.1.60-f737ecd"
   }
 }
+
 data "aws_iam_policy_document" "data_plane_management_policy" {
   statement {
     actions = [
@@ -1598,12 +1601,12 @@ data "aws_iam_policy_document" "data_plane_management_policy" {
     ]
     effect = "Allow"
     resources = [
-      "arn:aws:s3:::*.*.aws.clickhouse.cloud-shared",
-      "arn:aws:s3:::*.*.aws.clickhouse.cloud-backup",
-      "arn:aws:s3:::*.*.aws.clickhouse.cloud-monitoring",
-      "arn:aws:s3:::*.*.aws.clickhouse.cloud-shared/*",
-      "arn:aws:s3:::*.*.aws.clickhouse.cloud-backup/*",
-      "arn:aws:s3:::*.*.aws.clickhouse.cloud-monitoring/*"
+      "arn:aws:s3:::*.${var.region}.aws.clickhouse.cloud-shared",
+      "arn:aws:s3:::*.${var.region}.aws.clickhouse.cloud-backup",
+      "arn:aws:s3:::*.${var.region}.aws.clickhouse.cloud-monitoring",
+      "arn:aws:s3:::*.${var.region}.aws.clickhouse.cloud-shared/*",
+      "arn:aws:s3:::*.${var.region}.aws.clickhouse.cloud-backup/*",
+      "arn:aws:s3:::*.${var.region}.aws.clickhouse.cloud-monitoring/*"
     ]
   }
   statement {
@@ -1630,11 +1633,13 @@ data "aws_iam_policy_document" "data_plane_management_policy" {
     ]
   }
 }
+
 resource "aws_iam_role_policy" "role_policy_data_plane_mgmt" {
   name   = "DataPlaneManagement"
   policy = data.aws_iam_policy_document.data_plane_management_policy.json
   role   = aws_iam_role.role_data_plane_management.name
 }
+
 data "aws_iam_policy_document" "tde_delegate_assume_role_policy" {
   statement {
     actions = [
@@ -1679,19 +1684,21 @@ data "aws_iam_policy_document" "tde_delegate_assume_role_policy" {
     }
   }
 }
+
 resource "aws_iam_role" "role_tde_delegate" {
   assume_role_policy   = data.aws_iam_policy_document.tde_delegate_assume_role_policy.json
   name                 = "${var.spoken_name}-${var.region}-tde-delegate"
   permissions_boundary = var.permissions_boundary
   tags = {
     clickhouse-byoc = "true"
-    version         = "2.1.56-730beb1"
+    version         = "2.1.60-f737ecd"
   }
   depends_on = [
     "aws_iam_role.role_data_plane_management",
     "aws_iam_role.role_clickhouse_s3_access",
   ]
 }
+
 data "aws_iam_policy_document" "argocd_assume_role_policy" {
   statement {
     actions = [
@@ -1707,6 +1714,7 @@ data "aws_iam_policy_document" "argocd_assume_role_policy" {
     }
   }
 }
+
 resource "aws_iam_role" "role_argocd" {
   assume_role_policy   = data.aws_iam_policy_document.argocd_assume_role_policy.json
   name                 = "${var.spoken_name}-${var.region}-argocd"
@@ -1714,22 +1722,6 @@ resource "aws_iam_role" "role_argocd" {
   permissions_boundary = var.permissions_boundary
   tags = {
     clickhouse-byoc = "true"
-    version         = "2.1.56-730beb1"
+    version         = "2.1.60-f737ecd"
   }
-}
-
-output "data_plane_management_role_arn" {
-  value = aws_iam_role.role_data_plane_management.arn
-}
-
-output "ch_s3_role_arn" {
-  value = aws_iam_role.role_clickhouse_s3_access.arn
-}
-
-output "tde_delegate_role_arn" {
-  value = aws_iam_role.role_tde_delegate.arn
-}
-
-output "argocd_role_arn" {
-  value = aws_iam_role.role_argocd.arn
 }
