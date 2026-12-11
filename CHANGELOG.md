@@ -9,8 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Split generated AWS module into standard files, generate changelog
-- Regenerated the root module (`ClickHouseManagementRole` version `2.1.60-4812f0d`) and `modules/per-infra-iam` (version `2.1.60-f737ecd`) from the ClickHouse onboarding sources.
+- Move OIDC provider write permissions to the IAM extended policy
+- Add IAM actions for aws-load-balancer-controller v3 and newer EBS CSI drivers
+- Split generated AWS module into standard files
+
+### Fixed
+
+- Scope per-infra DataPlaneManagement S3 access to the infra region
 
 ## [3.0.0] - 2026-12-04
 
