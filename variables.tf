@@ -13,36 +13,36 @@ variable "byoc_env" {
 }
 
 variable "external_id" {
-  description = "Unique identifier for role assumption"
+  description = "Unique identifier for role assumption, provided by ClickHouse."
   type        = string
 }
 
 variable "include_iam_write_permissions" {
   default     = true
-  description = "Whether to include IAM write permissions"
+  description = "Grant write permissions for IAM roles, policies, instance profiles and OIDC providers. Set false for bring-your-own-IAM onboarding."
   type        = bool
 }
 
 variable "include_kms_permissions" {
-  description = "Whether to include KMS permissions"
+  description = "Grant KMS permissions for envelope encryption of EKS secrets. Set true only if ClickHouse instructs you to use ClickHouse-managed KMS keys."
   type        = bool
   default     = false
 }
 
 variable "include_tde_permissions" {
-  description = "Whether to let the ClickHouse Management Role provision the BYOC+TDE shared resources in this account: one TDE delegate IAM role and one default KMS key (KEK) per infra. Runtime Encrypt/Decrypt is NOT granted here — only the TDE delegate role can use the key, via the key policy."
+  description = "Grant permissions to provision the shared resources for Transparent Data Encryption (TDE): one delegate IAM role and one default KMS key per BYOC infrastructure, both scoped by tag. The management role cannot use the key itself; only the TDE delegate role can, through the key policy. Set true before enabling TDE for a BYOC infrastructure."
   type        = bool
   default     = false
 }
 
 variable "include_vpc_write_permissions" {
   default     = true
-  description = "Whether to include VPC write permissions"
+  description = "Grant VPC create and delete permissions. Set false for bring-your-own-VPC onboarding."
   type        = bool
 }
 
 variable "permissions_boundary" {
-  description = "ARN of an IAM policy to attach as the permissions boundary of the ClickHouse Management Role. Leave unset for no boundary. A boundary only caps the role — it grants nothing — so it must be a superset of every permission this module attaches, or ClickHouse Cloud will fail to manage your infrastructure."
+  description = "ARN of an IAM policy to attach as the permissions boundary of ClickHouseManagementRole. Leave unset for no boundary. A boundary only caps the role — it grants nothing — so it must be a superset of every permission this module attaches, or ClickHouse Cloud will fail to manage your infrastructure."
   type        = string
   default     = null
 }

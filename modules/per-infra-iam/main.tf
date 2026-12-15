@@ -62,7 +62,7 @@ resource "aws_iam_role" "role_k8s_control_plane" {
   permissions_boundary = var.permissions_boundary
   tags = {
     clickhouse-byoc = "true"
-    version         = "2.1.60-f737ecd"
+    version         = "2.1.62-5e87e33"
   }
 }
 
@@ -126,7 +126,7 @@ resource "aws_iam_role" "role_k8s_worker" {
   permissions_boundary = var.permissions_boundary
   tags = {
     clickhouse-byoc = "true"
-    version         = "2.1.60-f737ecd"
+    version         = "2.1.62-5e87e33"
   }
 }
 
@@ -169,7 +169,7 @@ resource "aws_iam_role" "role_load_balancer_controller" {
   permissions_boundary = var.permissions_boundary
   tags = {
     clickhouse-byoc = "true"
-    version         = "2.1.60-f737ecd"
+    version         = "2.1.62-5e87e33"
   }
 }
 
@@ -495,7 +495,7 @@ resource "aws_iam_role" "role_ebs_csi_driver" {
   permissions_boundary = var.permissions_boundary
   tags = {
     clickhouse-byoc = "true"
-    version         = "2.1.60-f737ecd"
+    version         = "2.1.62-5e87e33"
   }
 }
 
@@ -765,7 +765,7 @@ resource "aws_iam_role" "role_cluster_autoscaler" {
   permissions_boundary = var.permissions_boundary
   tags = {
     clickhouse-byoc = "true"
-    version         = "2.1.60-f737ecd"
+    version         = "2.1.62-5e87e33"
   }
 }
 
@@ -802,7 +802,7 @@ resource "aws_iam_role" "role_karpenter_controller" {
   permissions_boundary = var.permissions_boundary
   tags = {
     clickhouse-byoc = "true"
-    version         = "2.1.60-f737ecd"
+    version         = "2.1.62-5e87e33"
   }
   lifecycle {
     ignore_changes = [
@@ -1243,7 +1243,7 @@ resource "aws_iam_role" "role_karpenter_node" {
   permissions_boundary = var.permissions_boundary
   tags = {
     clickhouse-byoc = "true"
-    version         = "2.1.60-f737ecd"
+    version         = "2.1.62-5e87e33"
   }
 }
 
@@ -1252,7 +1252,7 @@ resource "aws_iam_instance_profile" "instance_profile_karpenter_node" {
   role = aws_iam_role.role_karpenter_node.name
   tags = {
     clickhouse-byoc = "true"
-    version         = "2.1.60-f737ecd"
+    version         = "2.1.62-5e87e33"
   }
 }
 
@@ -1300,7 +1300,7 @@ resource "aws_iam_role" "role_state_exporter" {
   permissions_boundary = var.permissions_boundary
   tags = {
     clickhouse-byoc = "true"
-    version         = "2.1.60-f737ecd"
+    version         = "2.1.62-5e87e33"
   }
 }
 
@@ -1329,7 +1329,7 @@ resource "aws_iam_role" "role_thanos" {
   permissions_boundary = var.permissions_boundary
   tags = {
     clickhouse-byoc = "true"
-    version         = "2.1.60-f737ecd"
+    version         = "2.1.62-5e87e33"
   }
 }
 
@@ -1362,7 +1362,7 @@ resource "aws_iam_role" "role_clickhouse_scraper" {
   permissions_boundary = var.permissions_boundary
   tags = {
     clickhouse-byoc = "true"
-    version         = "2.1.60-f737ecd"
+    version         = "2.1.62-5e87e33"
   }
 }
 
@@ -1392,7 +1392,7 @@ resource "aws_iam_role" "role_kube_metric_forwarder_asc" {
   permissions_boundary = var.permissions_boundary
   tags = {
     clickhouse-byoc = "true"
-    version         = "2.1.60-f737ecd"
+    version         = "2.1.62-5e87e33"
   }
   lifecycle {
     ignore_changes = [
@@ -1426,7 +1426,7 @@ resource "aws_iam_role" "role_clickhouse_s3_access" {
   permissions_boundary = var.permissions_boundary
   tags = {
     clickhouse-byoc = "true"
-    version         = "2.1.60-f737ecd"
+    version         = "2.1.62-5e87e33"
   }
 }
 
@@ -1563,7 +1563,7 @@ resource "aws_iam_role" "role_data_plane_management" {
   permissions_boundary = var.permissions_boundary
   tags = {
     clickhouse-byoc = "true"
-    version         = "2.1.60-f737ecd"
+    version         = "2.1.62-5e87e33"
   }
 }
 
@@ -1691,7 +1691,7 @@ resource "aws_iam_role" "role_tde_delegate" {
   permissions_boundary = var.permissions_boundary
   tags = {
     clickhouse-byoc = "true"
-    version         = "2.1.60-f737ecd"
+    version         = "2.1.62-5e87e33"
   }
   depends_on = [
     "aws_iam_role.role_data_plane_management",
@@ -1722,6 +1722,6 @@ resource "aws_iam_role" "role_argocd" {
   permissions_boundary = var.permissions_boundary
   tags = {
     clickhouse-byoc = "true"
-    version         = "2.1.60-f737ecd"
+    version         = "2.1.62-5e87e33"
   }
 }
