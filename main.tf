@@ -38,7 +38,7 @@ resource "aws_iam_role" "clickhouse_management_role" {
   permissions_boundary = var.permissions_boundary
   tags = {
     clickhouse-byoc = "true"
-    version         = "2.1.60-4812f0d"
+    version         = "2.1.62-6a60bea"
   }
 }
 

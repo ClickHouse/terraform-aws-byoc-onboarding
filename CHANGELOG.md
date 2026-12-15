@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Build the sync changelog from source commit subjects
+- Fix broken links and wording in the AWS module README
+
 ## [3.1.0] - 2026-12-11
 
 ### Changed

@@ -13,7 +13,7 @@ variable "byoc_env" {
 }
 
 variable "external_id" {
-  description = "Unique identifier used to enhance security and prevent unauthorised role assumptions"
+  description = "Unique identifier for role assumption, provided by ClickHouse."
   type        = string
 }
 
@@ -24,17 +24,17 @@ variable "permissions_boundary" {
 }
 
 variable "region" {
-  description = "The AWS region to deploy the BYOC infra"
+  description = "The AWS region to deploy the BYOC infrastructure into."
   type        = string
 }
 
 variable "spoken_name" {
-  description = "The spoken name of the byoc infra"
+  description = "The spoken name of the BYOC infrastructure, provided by ClickHouse."
   type        = string
 }
 
 variable "vpc_id" {
-  description = "ID of the VPC the BYOC infra is deployed into. Set it when the VPC is owned by another account and shared into this one through AWS RAM, so Karpenter is allowed to launch nodes into its subnets. Leave unset when this account owns the VPC."
+  description = "ID of the VPC the BYOC infrastructure is deployed into. Set it when the VPC is owned by another account and shared into this one through AWS RAM, so Karpenter is allowed to launch nodes into its subnets. Leave unset when this account owns the VPC."
   type        = string
   default     = null
 }
