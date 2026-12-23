@@ -38,7 +38,7 @@ resource "aws_iam_role" "clickhouse_management_role" {
   permissions_boundary = var.permissions_boundary
   tags = {
     clickhouse-byoc = "true"
-    version         = "2.1.62-6a60bea"
+    version         = "2.1.65-333c7e1"
   }
 }
 
@@ -275,12 +275,41 @@ data "aws_iam_policy_document" "iam_extended_managed_policy" {
   }
   statement {
     actions = [
-      "iam:CreateRole",
-      "iam:TagRole"
+      "iam:CreateRole"
     ]
     effect = "Allow"
     resources = [
       "arn:aws:iam::*:role/*"
+    ]
+    condition {
+      test = "StringEquals"
+      values = [
+        "true"
+      ]
+      variable = "aws:RequestTag/clickhouse-byoc"
+    }
+  }
+  statement {
+    actions = [
+      "iam:TagRole"
+    ]
+    effect = "Allow"
+    resources = [
+      "arn:aws:iam::*:role/*-data-plane-mgmt",
+      "arn:aws:iam::*:role/*-tde-delegate",
+      "arn:aws:iam::*:role/*-CH-S3-Role",
+      "arn:aws:iam::*:role/clickhouse/*",
+      "arn:aws:iam::*:role/*-k8s-control-plane",
+      "arn:aws:iam::*:role/*-k8s-worker",
+      "arn:aws:iam::*:role/*-load-balancer-controller",
+      "arn:aws:iam::*:role/*-ebs-csi-driver",
+      "arn:aws:iam::*:role/*-cert-manager",
+      "arn:aws:iam::*:role/*-external-dns",
+      "arn:aws:iam::*:role/*-cluster-autoscaler",
+      "arn:aws:iam::*:role/*-karpenter-node",
+      "arn:aws:iam::*:role/*-state-exporter",
+      "arn:aws:iam::*:role/*-thanos",
+      "arn:aws:iam::*:role/*-clickhouse-scraper"
     ]
     condition {
       test = "StringEquals"
@@ -362,12 +391,27 @@ data "aws_iam_policy_document" "iam_extended_managed_policy" {
   }
   statement {
     actions = [
-      "iam:CreateOpenIDConnectProvider",
-      "iam:TagOpenIDConnectProvider"
+      "iam:CreateOpenIDConnectProvider"
     ]
     effect = "Allow"
     resources = [
       "arn:aws:iam::*:oidc-provider/*"
+    ]
+    condition {
+      test = "StringEquals"
+      values = [
+        "true"
+      ]
+      variable = "aws:RequestTag/clickhouse-byoc"
+    }
+  }
+  statement {
+    actions = [
+      "iam:TagOpenIDConnectProvider"
+    ]
+    effect = "Allow"
+    resources = [
+      "arn:aws:iam::*:oidc-provider/oidc.eks.*.amazonaws.com/id/*"
     ]
     condition {
       test = "StringEquals"
@@ -616,14 +660,87 @@ resource "aws_iam_role_policy_attachment" "clickhouse_management_role_policy_kms
   count      = var.include_tde_permissions ? 1 : 0
 }
 
+data "aws_iam_policy_document" "ec2_run_instances_clickhouse_vpc_policy" {
+  statement {
+    actions = [
+      "ec2:RunInstances"
+    ]
+    effect = "Allow"
+    resources = [
+      "arn:aws:ec2:*:*:subnet/*"
+    ]
+    condition {
+      test = "StringEquals"
+      values = [
+        "true"
+      ]
+      variable = "aws:ResourceTag/clickhouse-byoc"
+    }
+  }
+  statement {
+    actions = [
+      "ec2:RunInstances"
+    ]
+    effect = "Allow"
+    resources = [
+      "arn:aws:ec2:*:*:capacity-reservation/*",
+      "arn:aws:ec2:*:*:elastic-gpu/*",
+      "arn:aws:elastic-inference:*:*:elastic-inference-accelerator/*",
+      "arn:aws:resource-groups:*:*:group/*",
+      "arn:aws:ec2:*::image/*",
+      "arn:aws:ec2:*:*:instance/*",
+      "arn:aws:ec2:*:*:key-pair/*",
+      "arn:aws:ec2:*:*:launch-template/*",
+      "arn:aws:license-manager:*:*:license-configuration:*",
+      "arn:aws:ec2:*:*:network-interface/*",
+      "arn:aws:ec2:*:*:placement-group/*",
+      "arn:aws:ec2:*:*:secondary-interface/*",
+      "arn:aws:ec2:*:*:security-group/*",
+      "arn:aws:ec2:*::snapshot/*",
+      "arn:aws:ec2:*:*:spot-instances-request/*",
+      "arn:aws:ec2:*:*:volume/*"
+    ]
+  }
+  count = var.include_vpc_write_permissions ? 1 : 0
+}
+
+data "aws_iam_policy_document" "ec2_run_instances_byo_vpc_scoped_policy" {
+  statement {
+    actions = [
+      "ec2:RunInstances"
+    ]
+    effect = "Allow"
+    resources = [
+      "*"
+    ]
+    condition {
+      test     = "ArnLikeIfExists"
+      values   = formatlist("arn:aws:ec2:*:*:vpc/%s", var.vpc_ids)
+      variable = "ec2:Vpc"
+    }
+  }
+  count = !var.include_vpc_write_permissions && length(var.vpc_ids) > 0 ? 1 : 0
+}
+
+data "aws_iam_policy_document" "ec2_run_instances_byo_vpc_policy" {
+  statement {
+    actions = [
+      "ec2:RunInstances"
+    ]
+    effect = "Allow"
+    resources = [
+      "*"
+    ]
+  }
+  count = !var.include_vpc_write_permissions && length(var.vpc_ids) == 0 ? 1 : 0
+}
+
 data "aws_iam_policy_document" "ec2_managed_policy" {
+  source_policy_documents = concat(data.aws_iam_policy_document.ec2_run_instances_clickhouse_vpc_policy[*].json, data.aws_iam_policy_document.ec2_run_instances_byo_vpc_scoped_policy[*].json, data.aws_iam_policy_document.ec2_run_instances_byo_vpc_policy[*].json)
   statement {
     actions = [
       "ec2:Describe*",
       "ec2:Get*",
-      "ec2:RunInstances",
-      "ec2:ModifyInstanceAttribute",
-      "ec2:ModifyNetworkInterfaceAttribute",
       "elasticloadbalancing:Describe*",
       "autoscaling:DescribeAutoScalingGroups",
       "autoscaling:DescribeScalingActivities"
@@ -664,6 +781,13 @@ data "aws_iam_policy_document" "ec2_managed_policy" {
         "true"
       ]
       variable = "aws:RequestTag/clickhouse-byoc"
+    }
+    condition {
+      test = "Null"
+      values = [
+        "false"
+      ]
+      variable = "ec2:CreateAction"
     }
   }
   statement {
@@ -1342,13 +1466,23 @@ resource "aws_iam_role_policy_attachment" "clickhouse_management_role_policy_vpc
 data "aws_iam_policy_document" "cloudwatch_managed_policy" {
   statement {
     actions = [
+      "logs:DescribeLogGroups",
+      "logs:ListLogGroups"
+    ]
+    effect = "Allow"
+    resources = [
+      "*"
+    ]
+  }
+  statement {
+    actions = [
       "logs:Get*",
       "logs:Describe*",
       "logs:List*"
     ]
     effect = "Allow"
     resources = [
-      "*"
+      "arn:aws:logs:*:*:log-group:/aws/eks/clickhouse-cloud-*"
     ]
   }
   statement {

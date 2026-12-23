@@ -46,3 +46,14 @@ variable "permissions_boundary" {
   type        = string
   default     = null
 }
+
+variable "vpc_ids" {
+  default = [
+  ]
+  description = "IDs of the VPCs that the BYOC infrastructure uses, for bring-your-own-VPC onboarding. When set, ClickHouse can launch EC2 instances only in these VPCs. Used only when include_vpc_write_permissions is false."
+  type        = list(string)
+  validation {
+    error_message = "Each vpc_ids entry must be a VPC ID, such as vpc-0abc1234."
+    condition     = alltrue([for id in var.vpc_ids : can(regex("^vpc-[0-9a-f]+$", id))])
+  }
+}
