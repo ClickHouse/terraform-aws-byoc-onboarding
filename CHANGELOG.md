@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Allow clickhouse-byoc tag only at create time
+- Drop EC2 Modify actions and scope RunInstances to BYOC VPC
+
+### Fixed
+
+- Limit CloudWatch Logs reads to /aws/eks/clickhouse-cloud-*
+
 ## [3.1.1] - 2026-12-15
 
 ### Fixed

@@ -52,6 +52,7 @@ onboarding.
 | ------------------------------- | ----------- | -------- | -------------------- | :------: |
 | `external_id`                   | Unique identifier for role assumption, provided by ClickHouse. | `string` | n/a | yes |
 | `include_vpc_write_permissions` | Grant VPC create and delete permissions. Set `false` for bring-your-own-VPC onboarding. | `bool` | `true` | no |
+| `vpc_ids`                       | IDs of the VPCs that the BYOC infrastructure uses, for bring-your-own-VPC onboarding. When set, ClickHouse can launch EC2 instances only in these VPCs. Used only when `include_vpc_write_permissions` is `false`. See *EC2 instance launches* below. | `list(string)` | `[]` | no |
 | `include_iam_write_permissions` | Grant write permissions for IAM roles, policies, instance profiles and OIDC providers. Set `false` for bring-your-own-IAM onboarding. | `bool` | `true` | no |
 | `include_kms_permissions`       | Grant KMS permissions for envelope encryption of EKS secrets. Set `true` only if ClickHouse instructs you to use ClickHouse-managed KMS keys. | `bool` | `false` | no |
 | `include_tde_permissions`       | Grant permissions to provision the shared resources for Transparent Data Encryption (TDE): one delegate IAM role and one default KMS key per BYOC infrastructure, both scoped by tag. The management role cannot use the key itself. Set `true` before enabling TDE for a BYOC infrastructure. | `bool` | `false` | no |
@@ -77,6 +78,21 @@ Two limits are worth knowing before you rely on it:
   `eks-nodegroup` and `vpc-lattice`) cannot carry a boundary at all — AWS does
   not accept one on that API. An organization policy that requires a boundary on
   every `iam:Create*` call needs a carve-out for those.
+
+## EC2 instance launches
+
+Where `ClickHouseManagementRole` can launch EC2 instances depends on two inputs:
+
+- With `include_vpc_write_permissions = true` (the default), ClickHouse creates
+  the VPC and gives its subnets the tag `clickhouse-byoc = true`. The role can
+  launch instances only in subnets that have this tag.
+- With `include_vpc_write_permissions = false` and `vpc_ids` set, the role can
+  launch instances only in the VPCs that you list.
+- With `include_vpc_write_permissions = false` and `vpc_ids` empty, the role can
+  launch instances in any VPC.
+
+For bring-your-own-VPC onboarding, set `vpc_ids` to the VPCs of your BYOC
+infrastructure.
 
 ## Outputs
 
